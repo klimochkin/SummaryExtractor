@@ -1,0 +1,10 @@
+.git
+.gradle
+build
+input
+.idea
+*.iws
+*.iml
+*.ipr
+out
+.claude
