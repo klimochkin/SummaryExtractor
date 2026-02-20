@@ -1,0 +1,20 @@
+### 1. Получить список доступных моделей (информационный запрос)
+GET https://openrouter.ai/api/v1/models
+Authorization: Bearer XXX
+
+
+### Отправить запрос к OpenRouter nex-agi/deepseek-v3.1-nex-n1:free
+POST https://openrouter.ai/api/v1/chat/completions
+Content-Type: application/json
+Authorization: Bearer XXX
+
+{
+  "model": "stepfun/step-3.5-flash:free",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Привет! Напиши краткое приветствие."
+    }
+  ],
+  "temperature": 0.7
+}

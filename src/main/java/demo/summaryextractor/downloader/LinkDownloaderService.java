@@ -28,12 +28,22 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class LinkDownloaderService {
 
     private static final Logger log = LoggerFactory.getLogger(LinkDownloaderService.class);
     private static final long MAX_FILE_SIZE_BYTES = 30L * 1024 * 1024;
+    private static final long DOWNLOAD_TIMEOUT_SECONDS = 300;
+    private static final ScheduledExecutorService downloadTimeouter = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "download-timeout");
+        t.setDaemon(true);
+        return t;
+    });
 
     @Value("${scanner.links-file}")
     private String linksFile;
@@ -168,6 +178,7 @@ public class LinkDownloaderService {
             log.error("HTTP-ошибка {} при скачивании {}, ссылка остаётся в файле", e.statusCode, url);
             return false;
         } catch (Exception e) {
+            e.printStackTrace();
             log.error("Ошибка скачивания {}: {}, ссылка остаётся в файле", url, e.getMessage());
             safeDelete(targetPath);
             return false;
@@ -184,6 +195,8 @@ public class LinkDownloaderService {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .timeout(Duration.ofMinutes(5))
+                .header("User-Agent", "Mozilla/5.0 (compatible; SummaryExtractor/1.0)")
+                .version(HttpClient.Version.HTTP_1_1)
                 .build();
 
         HttpResponse<InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
@@ -200,18 +213,25 @@ public class LinkDownloaderService {
 
         try (InputStream in = response.body();
              OutputStream out = Files.newOutputStream(targetPath)) {
-            byte[] buffer = new byte[8192];
-            long totalBytes = 0;
-            int bytesRead;
-            while ((bytesRead = in.read(buffer)) != -1) {
-                totalBytes += bytesRead;
-                if (totalBytes > MAX_FILE_SIZE_BYTES) {
-                    safeDelete(targetPath);
-                    throw new FileTooLargeException();
+            ScheduledFuture<?> killSwitch = downloadTimeouter.schedule(
+                    () -> { try { in.close(); } catch (IOException ignored) {} },
+                    DOWNLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            try {
+                byte[] buffer = new byte[8192];
+                long totalBytes = 0;
+                int bytesRead;
+                while ((bytesRead = in.read(buffer)) != -1) {
+                    totalBytes += bytesRead;
+                    if (totalBytes > MAX_FILE_SIZE_BYTES) {
+                        safeDelete(targetPath);
+                        throw new FileTooLargeException();
+                    }
+                    out.write(buffer, 0, bytesRead);
                 }
-                out.write(buffer, 0, bytesRead);
+                log.debug("Скачано {} байт из {}", totalBytes, url);
+            } finally {
+                killSwitch.cancel(false);
             }
-            log.debug("Скачано {} байт из {}", totalBytes, url);
         }
     }
 

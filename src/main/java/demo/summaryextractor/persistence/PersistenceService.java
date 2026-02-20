@@ -31,26 +31,25 @@ public class PersistenceService {
     }
 
     public void updateDocumentStatus(Long documentId, DocumentStatus status) {
-        Document document = documentRepository.findById(documentId)
-                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + documentId));
-        DocumentStatus prev = document.getStatus();
-        document.setStatus(status);
-        documentRepository.save(document);
-        log.info("БД: статус документа id={} изменён {} → {}", documentId, prev, status);
+        documentRepository.updateStatus(documentId, status);
+        log.info("БД: статус документа id={} → {}", documentId, status);
     }
 
-    public Summary saveSummary(Long documentId, String summaryText) {
+    public Summary saveSummary(Long documentId, String summaryText, String language, String fileFormat, Integer charCount) {
         Document document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new IllegalArgumentException("Document not found: " + documentId));
 
         Summary summary = new Summary();
         summary.setDocument(document);
         summary.setSummaryText(summaryText);
+        summary.setLanguage(language);
+        summary.setFileFormat(fileFormat);
+        summary.setCharCount(charCount);
         Summary saved = summaryRepository.save(summary);
-        log.info("БД: саммари сохранено id={} для documentId={}", saved.getId(), documentId);
+        log.info("БД: саммари сохранено id={} для documentId={}, язык={}, формат={}, символов={}",
+                saved.getId(), documentId, language, fileFormat, charCount);
 
-        document.setStatus(DocumentStatus.COMPLETED);
-        documentRepository.save(document);
+        documentRepository.updateStatus(documentId, DocumentStatus.COMPLETED);
         log.info("БД: статус документа id={} → COMPLETED", documentId);
 
         return saved;

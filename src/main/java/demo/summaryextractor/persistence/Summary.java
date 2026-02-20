@@ -18,6 +18,15 @@ public class Summary {
     @Column(columnDefinition = "TEXT")
     private String summaryText;
 
+    @Column(name = "language")
+    private String language;
+
+    @Column(name = "file_format")
+    private String fileFormat;
+
+    @Column(name = "char_count")
+    private Integer charCount;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -44,6 +53,30 @@ public class Summary {
 
     public void setSummaryText(String summaryText) {
         this.summaryText = summaryText;
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
+    }
+
+    public String getFileFormat() {
+        return fileFormat;
+    }
+
+    public void setFileFormat(String fileFormat) {
+        this.fileFormat = fileFormat;
+    }
+
+    public Integer getCharCount() {
+        return charCount;
+    }
+
+    public void setCharCount(Integer charCount) {
+        this.charCount = charCount;
     }
 
     public LocalDateTime getCreatedAt() {

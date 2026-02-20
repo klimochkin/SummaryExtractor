@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/docsumm}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/docsumm}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
   jpa:
@@ -16,10 +16,30 @@ llm:
   api:
     endpoint: https://openrouter.ai/api/v1/chat/completions
     authorization: ${LLM_API_AUTHORIZATION}
-#    model: deepseek/deepseek-r1-0528:free
-    model: stepfun/step-3.5-flash:free
-    system-msg: "Ты — ассистент, который составляет краткое содержание документа на русском языке. Документ может быть на любом языке, но итоговое саммари должно быть строго на русском."
+    # models — список моделей в порядке приоритета; при ошибке переключается на следующую.
+    # Если не задан — используется одиночный model выше.
+    models:
+       - stepfun/step-3.5-flash:free
+       - arcee-ai/trinity-large-preview:free
+       - google/gemma-3-27b-it:free
+    system-msg: "Ты — ассистент, который составляет краткое содержание документа на русском языке. 
+Документ может быть на любом языке, но итоговое саммари должно быть строго на русском. 
+Составь краткое содержание документа строго на русском языке.
+ 
+Критические требования к итоговому тексту:
+Язык и символы: Текст должен быть полностью на русском языке. Запрещено использование иероглифов и символов других языков (китайских, японских, арабских и т.п.).
+
+Имена и термины:
+Разрешено использовать общепринятые международные названия компаний и брендов на латинице (например, Alibaba, AliExpress, Amazon, iOS и т.п.).
+Запрещена транслитерация, если это не является устоявшимся названием.
+
+Форматирование:
+ЗАПРЕЩЕНО использовать символы Markdown или любого другого форматирования: звездочки (*, **), решетки (#), подчеркивания (_) и т.д.
+Используй только простые абзацы и, если нужно для структуры, дефисы для ненумерованных списков."
+
     supports-files: false
+    primary-max-attempts: 3       # попыток для первой модели перед переключением на резервные
+    primary-retry-delay-ms: 3000  # задержка между попытками в мс
 
 scanner:
   input-dir: ${INPUT_DIR:./input}

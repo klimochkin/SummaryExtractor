@@ -3,6 +3,9 @@ package demo.summaryextractor.llm;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
+import java.util.List;
+
 @Component
 @ConfigurationProperties(prefix = "llm.api")
 public class LLMProperties {
@@ -10,8 +13,11 @@ public class LLMProperties {
     private String endpoint;
     private String authorization;
     private String model;
+    private List<String> models;
     private String systemMsg;
     private boolean supportsFiles;
+    private int primaryMaxAttempts = 3;
+    private long primaryRetryDelayMs = 3000;
 
     public String getEndpoint() {
         return endpoint;
@@ -37,6 +43,25 @@ public class LLMProperties {
         this.model = model;
     }
 
+    public List<String> getModels() {
+        return models;
+    }
+
+    public void setModels(List<String> models) {
+        this.models = models;
+    }
+
+    /**
+     * Возвращает эффективный список моделей в порядке приоритета.
+     * Если задан llm.api.models — использует его; иначе fallback на одиночный llm.api.model.
+     */
+    public List<String> getEffectiveModels() {
+        if (models != null && !models.isEmpty()) {
+            return Collections.unmodifiableList(models);
+        }
+        return model != null ? List.of(model) : List.of();
+    }
+
     public String getSystemMsg() {
         return systemMsg;
     }
@@ -51,5 +76,21 @@ public class LLMProperties {
 
     public void setSupportsFiles(boolean supportsFiles) {
         this.supportsFiles = supportsFiles;
+    }
+
+    public int getPrimaryMaxAttempts() {
+        return primaryMaxAttempts;
+    }
+
+    public void setPrimaryMaxAttempts(int primaryMaxAttempts) {
+        this.primaryMaxAttempts = primaryMaxAttempts;
+    }
+
+    public long getPrimaryRetryDelayMs() {
+        return primaryRetryDelayMs;
+    }
+
+    public void setPrimaryRetryDelayMs(long primaryRetryDelayMs) {
+        this.primaryRetryDelayMs = primaryRetryDelayMs;
     }
 }
